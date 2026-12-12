@@ -86,7 +86,7 @@ dialog{border:1px solid var(--line);border-radius:4px;padding:0;width:min(560px,
 dialog::backdrop{background:rgba(20,20,24,.35)}
 .form{padding:clamp(24px,4vw,40px)}
 .form h2{font-size:32px;margin-bottom:8px}
-.form>p{color:var(--soft);margin:0 0 24px}
+.form h2+p{color:var(--soft);margin:0 0 24px}
 .form label{display:block;font-size:14px;color:var(--soft);margin-bottom:18px}
 .form input,.form select,.form textarea{display:block;width:100%;margin-top:6px;padding:10px 0;font-size:16px;font-weight:300;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);border-radius:0}
 .form textarea{min-height:130px;resize:vertical;line-height:1.7}
@@ -99,6 +99,12 @@ dialog::backdrop{background:rgba(20,20,24,.35)}
 .msg{font-size:15px;margin:14px 0 0;min-height:1.5em}
 .msg.err{color:#c43d3d}
 .done{text-align:start}
+.preview{border:1px solid var(--line);border-radius:3px;padding:20px 22px;margin-bottom:8px}
+.preview small{display:block;color:var(--soft);font-size:14px}
+.preview h3{font-size:24px;margin:4px 0 12px}
+.preview p{margin:0 0 10px;line-height:1.7}
+.preview p b{display:block;font-weight:500;font-size:14px;color:var(--acc)}
+.form h2:focus{outline:none}
 @media(max-width:760px){.about .wrap{grid-template-columns:minmax(0,1fr)}nav ul{gap:22px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -158,17 +164,39 @@ dialog::backdrop{background:rgba(20,20,24,.35)}
 <dialog id="dlg" aria-labelledby="dt">
   <form class="form" id="addform" name="prompt-submission" method="POST" data-netlify="true" netlify-honeypot="website">
     <input type="hidden" name="form-name" value="prompt-submission">
-    <h2 id="dt">Add a prompt</h2>
-    <p>Send in a prompt you like. It goes to me first, and shows up here once I approve it.</p>
+    <input type="hidden" name="prompt" id="fprompt">
     <label class="hp">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
-    <label>Title <input name="title" required maxlength="80" placeholder="Give it a short name"></label>
-    <label>Category
-      <select name="category"><option>Creative</option><option>Thinking</option><option>Learning</option><option>Writing</option><option>Work</option><option>Other</option></select>
-    </label>
-    <label>Prompt <textarea name="prompt" required maxlength="2000" placeholder="Write the prompt. Put the parts people should change in [square brackets]."></textarea></label>
-    <label>Your name <input name="name" maxlength="60" placeholder="Optional"></label>
-    <div class="row"><button class="cancel" type="button" id="cancel">Cancel</button><button class="send" type="submit" id="send">Send prompt</button></div>
-    <p class="msg" id="msg" role="status"></p>
+    <div id="step1">
+      <h2 id="dt">Add a prompt</h2>
+      <p>Answer a few short questions. We'll turn your idea into a tidy prompt for you.</p>
+      <label>Title <input name="title" id="ftitle" required maxlength="80" placeholder="Give it a short name"></label>
+      <label>Category
+        <select name="category" id="fcat"><option>Creative</option><option>Thinking</option><option>Learning</option><option>Writing</option><option>Work</option><option>Other</option></select>
+      </label>
+      <label>What should the AI do? <textarea name="goal" id="fgoal" required maxlength="800" placeholder="For example: help me plan a week of study for an exam"></textarea></label>
+      <label>What should it know first? <textarea name="background" id="fbg" maxlength="800" placeholder="Optional. Who it's for, the situation, anything that matters"></textarea></label>
+      <label>What do you want back? <input name="output" id="fout" maxlength="300" placeholder="Optional. For example: a table, five ideas, a short email"></label>
+      <label>Your name <input name="name" id="fname" maxlength="60" placeholder="Optional"></label>
+      <div class="row"><button class="cancel" type="button" data-close>Cancel</button><button class="send" type="button" id="organize">Organize my idea</button></div>
+      <p class="msg" id="msg1" role="status"></p>
+    </div>
+    <div id="step2" hidden>
+      <h2 tabindex="-1" id="dt2">This is how we understand your idea</h2>
+      <p>Check it reads right. Once you send it, I'll review it and then publish it on the page.</p>
+      <div class="preview">
+        <small id="pcat"></small>
+        <h3 id="ptitle"></h3>
+        <div id="pbody"></div>
+        <small id="pname"></small>
+      </div>
+      <div class="row"><button class="cancel" type="button" id="back">Edit</button><button class="send" type="submit" id="send">Send for review</button></div>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
+    <div id="step3" hidden>
+      <h2 tabindex="-1" id="dt3">Thanks, it's in.</h2>
+      <p>Your prompt is waiting for review. If it's approved, it will show up in the library.</p>
+      <div class="row"><span></span><button class="send" type="button" data-close>Done</button></div>
+    </div>
   </form>
 </dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -227,17 +255,39 @@ document.addEventListener('click',e=>{
 });
 document.getElementById('q').addEventListener('input',e=>{q=e.target.value;draw()});
 const dlg=document.getElementById('dlg'),form=document.getElementById('addform'),msg=document.getElementById('msg'),send=document.getElementById('send');
-document.querySelectorAll('[data-add]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();msg.textContent='';msg.className='msg';try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}}));
-document.getElementById('cancel').addEventListener('click',()=>dlg.close());
+const $=id=>document.getElementById(id);
+const steps=['step1','step2','step3'].map($);
+function show(i){steps.forEach((el,j)=>el.hidden=j!==i);const h=steps[i].querySelector('h2');if(i)h.focus()}
+function tidy(t){t=(t||'').replace(/\s+/g,' ').trim();if(!t)return '';t=t[0].toUpperCase()+t.slice(1);if(!/[.!?]$/.test(t))t+='.';return t}
+function build(){
+  const parts=[['Task',tidy($('fgoal').value)],['Context',tidy($('fbg').value)],['Give me',tidy($('fout').value)]].filter(p=>p[1]);
+  return parts;
+}
+document.querySelectorAll('[data-add]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(0);$('msg1').textContent='';msg.textContent='';msg.className='msg';try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}}));
+form.addEventListener('click',e=>{if(e.target.closest('[data-close]'))dlg.close()});
+$('organize').addEventListener('click',()=>{
+  const m=$('msg1');m.className='msg err';
+  if(!$('ftitle').value.trim()){m.textContent='Add a title so people can find your prompt.';$('ftitle').focus();return}
+  if(!$('fgoal').value.trim()){m.textContent='Say what the AI should do. That part is needed.';$('fgoal').focus();return}
+  m.textContent='';
+  const parts=build();
+  $('fprompt').value=parts.map(p=>p[0]+': '+p[1]).join('\n');
+  $('pcat').textContent=$('fcat').value;
+  $('ptitle').textContent=$('ftitle').value.trim();
+  $('pbody').innerHTML=parts.map(p=>`<p><b>${p[0]}</b>${esc(p[1])}</p>`).join('');
+  const n=$('fname').value.trim();$('pname').textContent=n?'Sent by '+n:'';
+  show(1);
+});
+$('back').addEventListener('click',()=>show(0));
 form.addEventListener('submit',async e=>{
   e.preventDefault();
   send.disabled=true;send.textContent='Sending';msg.className='msg';msg.textContent='';
   try{
     const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(new FormData(form)).toString()});
     if(!r.ok)throw new Error(r.status);
-    form.reset();dlg.close();say('Sent. It will show up once it is approved.');
+    form.reset();show(2);
   }catch(err){msg.className='msg err';msg.textContent='Your prompt was not sent. Check your connection and try again.'}
-  send.disabled=false;send.textContent='Send prompt';
+  send.disabled=false;send.textContent='Send for review';
 });
 drawChips();draw();
 }
