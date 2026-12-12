@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prompt Factory</title>
-<meta name="claude:search" content="A personal prompt website where a creator publishes AI prompts and ideas that visitors can search, filter by category and copy with one tap. Minimal white, paper-like design with thin type and lots of space: a featured prompt on a note, a library of prompts with underlined fill-in blanks, a form for visitors to send in their own prompts for approval, and a short about section. Similar to a prompt library or idea gallery.">
+<meta name="claude:search" content="A personal prompt website where a creator publishes AI prompts and ideas that visitors can search, filter by category and copy with one tap. Minimal white, paper-like design with thin type and lots of space: a "What should the AI do?" box at the top that starts a guided prompt form, a featured prompt on a note, a library of prompts with underlined fill-in blanks, a form for visitors to send in their own prompts for approval, and a short about section. Similar to a prompt library or idea gallery.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500&display=swap" rel="stylesheet">
@@ -27,12 +27,12 @@ button,input,select,textarea{font:inherit}
 ::selection{background:color-mix(in srgb,var(--acc) 20%,transparent)}
 
 nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:32px}
-.logo{font-weight:400;font-size:17px;text-decoration:none;letter-spacing:.01em}
+.logo{white-space:nowrap;font-weight:400;font-size:17px;text-decoration:none;letter-spacing:.01em}
 nav ul{display:flex;gap:32px;list-style:none;margin:0;padding:0}
 nav ul a{text-decoration:none;color:var(--soft)}
 nav ul a:hover{color:var(--ink)}
 
-.hero{padding-block:clamp(72px,14vw,168px) clamp(64px,10vw,120px)}
+.hero{padding-block:clamp(40px,7vw,88px) clamp(64px,10vw,120px)}
 .hero h1{font-size:clamp(46px,7.6vw,96px);max-width:12ch}
 .hero p{font-size:clamp(18px,2vw,21px);max-width:36ch;margin:32px 0 0;color:var(--soft)}
 
@@ -105,6 +105,12 @@ dialog::backdrop{background:rgba(20,20,24,.35)}
 .preview p{margin:0 0 10px;line-height:1.7}
 .preview p b{display:block;font-weight:500;font-size:14px;color:var(--acc)}
 .form h2:focus{outline:none}
+.ask{margin-top:clamp(40px,6vw,64px);max-width:760px}
+.ask label{display:block;font-size:clamp(22px,2.6vw,28px);font-weight:300;margin-bottom:12px}
+.askrow{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end}
+.askrow input{flex:1 1 300px;min-height:52px;padding:10px 0;font-size:18px;font-weight:300;border:0;border-bottom:1px solid var(--ink);background:none;color:var(--ink);border-radius:0}
+.askrow input:focus{outline:none;border-bottom-width:2px}
+@media(max-width:520px){nav li:last-child{display:none}}
 @media(max-width:760px){.about .wrap{grid-template-columns:minmax(0,1fr)}nav ul{gap:22px}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
@@ -118,6 +124,13 @@ dialog::backdrop{background:rgba(20,20,24,.35)}
   <div class="hero" id="top">
     <h1>Copy the idea, not just the words.</h1>
     <p>Prompts and ideas I come up with, ready to paste into any AI and make your own.</p>
+    <form class="ask" id="ask">
+      <label for="askin">What should the AI do?</label>
+      <div class="askrow">
+        <input id="askin" maxlength="800" placeholder="For example: help me plan a week of study for an exam" autocomplete="off">
+        <button class="send" type="submit">Turn it into a prompt</button>
+      </div>
+    </form>
     <article class="note" aria-labelledby="ft">
       <small>Featured</small>
       <h2 id="ft">Concept transplant</h2>
@@ -263,7 +276,9 @@ function build(){
   const parts=[['Task',tidy($('fgoal').value)],['Context',tidy($('fbg').value)],['Give me',tidy($('fout').value)]].filter(p=>p[1]);
   return parts;
 }
-document.querySelectorAll('[data-add]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();show(0);$('msg1').textContent='';msg.textContent='';msg.className='msg';try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}}));
+function openAdd(){show(0);$('msg1').textContent='';msg.textContent='';msg.className='msg';try{dlg.showModal()}catch(_){dlg.setAttribute('open','')}}
+document.querySelectorAll('[data-add]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();openAdd()}));
+$('ask').addEventListener('submit',e=>{e.preventDefault();const v=$('askin').value.trim();openAdd();if(v){$('fgoal').value=v;$('ftitle').focus()}else{$('fgoal').focus()}});
 form.addEventListener('click',e=>{if(e.target.closest('[data-close]'))dlg.close()});
 $('organize').addEventListener('click',()=>{
   const m=$('msg1');m.className='msg err';
