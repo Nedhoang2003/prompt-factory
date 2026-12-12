@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Factory</title>
+<meta name="claude:search" content="A personal prompt website where a creator publishes AI prompts and ideas that visitors can search, filter by category and copy with one tap. Minimal white, paper-like design with thin type and lots of space: a featured prompt on a ruled note, a library of prompts with underlined fill-in blanks, and a short about section. Similar to a prompt library or idea gallery.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@200;300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121316);
+--ink:light-dark(#1d1e22,#e9e9ec);
+--soft:light-dark(#8a8c94,#8f9199);
+--line:light-dark(#ececef,#26272c);
+--rule:light-dark(#eef1f8,#1b1d23);
+--acc:light-dark(#4a63d6,#93a6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 17px/1.75 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-weight:200;line-height:1.08;margin:0;letter-spacing:-.02em}
+a{color:inherit}
+button,input{font:inherit}
+:focus-visible{outline:1.5px solid var(--acc);outline-offset:4px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 clamp(20px,5vw,48px)}
+::selection{background:color-mix(in srgb,var(--acc) 20%,transparent)}
+
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:32px}
+.logo{font-weight:400;font-size:17px;text-decoration:none;letter-spacing:.01em}
+nav ul{display:flex;gap:32px;list-style:none;margin:0;padding:0}
+nav ul a{text-decoration:none;color:var(--soft)}
+nav ul a:hover{color:var(--ink)}
+
+.hero{padding-block:clamp(72px,14vw,168px) clamp(64px,10vw,120px)}
+.hero h1{font-size:clamp(46px,7.6vw,96px);max-width:12ch}
+.hero p{font-size:clamp(18px,2vw,21px);max-width:36ch;margin:32px 0 0;color:var(--soft)}
+
+.note{position:relative;margin-top:clamp(56px,9vw,104px);padding:clamp(28px,4vw,48px) clamp(24px,4vw,56px);border:1px solid var(--line);border-radius:3px;
+max-width:760px}
+.note small,.slip .cat{display:block;color:var(--soft);font-size:14px;font-weight:400;margin-bottom:10px}
+.note h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:16px}
+.ptext{font-size:18px;line-height:2;margin:0}
+.blank{color:var(--acc);border-bottom:1px solid currentColor;padding:0 .15em;font-weight:400}
+.copy{margin-top:24px;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font-weight:400;cursor:pointer;border-bottom:1px solid var(--line)}
+.copy:hover{border-color:var(--ink)}
+.copy.ok{color:var(--acc);border-color:var(--acc)}
+.copy svg{width:16px;height:16px;stroke-width:1.5}
+
+main section{padding-block:clamp(72px,11vw,144px)}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:28px;margin-bottom:40px}
+.head h2{font-size:clamp(36px,5vw,58px)}
+.head p{margin:14px 0 0;color:var(--soft);max-width:46ch}
+.search{position:relative;width:min(100%,300px)}
+.search input{width:100%;min-height:46px;padding:0 0 0 30px;font-size:16px;font-weight:300;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);border-radius:0}
+.search input:focus{border-color:var(--ink);outline:none}
+.search svg{position:absolute;left:0;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px 28px;margin-bottom:24px}
+.chips button{min-height:44px;padding:0;border:0;background:none;color:var(--soft);font-weight:300;cursor:pointer;border-bottom:1px solid transparent}
+.chips button:hover{color:var(--ink)}
+.chips button[aria-pressed=true]{color:var(--ink);border-color:var(--ink);font-weight:400}
+.chips b{font-weight:300;font-size:13px;margin-left:5px;vertical-align:super}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));column-gap:clamp(32px,6vw,80px)}
+.slip{padding-block:40px;border-top:1px solid var(--line);display:flex;flex-direction:column}
+.slip h3{font-size:28px;margin-bottom:14px}
+.slip .ptext{font-size:17px;line-height:1.9;flex:1}
+.slip .copy{align-self:start}
+.empty{padding:40px 0;color:var(--soft);font-size:18px}
+.sample{font-size:14px;color:var(--soft);margin-top:32px}
+
+.about{border-top:1px solid var(--line)}
+.about .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,6vw,96px)}
+.about h2{font-size:clamp(34px,4.6vw,52px)}
+.about p{margin:0 0 20px;font-size:18px;max-width:44ch;color:var(--soft)}
+footer{padding-block:48px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,0);opacity:0;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:3px;font-size:15px;font-weight:400;transition:opacity .25s;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:760px){.about .wrap{grid-template-columns:minmax(0,1fr)}nav ul{gap:22px}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <nav>
+    <a class="logo" href="#top">Prompt Factory</a>
+    <ul><li><a href="#prompts">Prompts</a></li><li><a href="#about">About</a></li></ul>
+  </nav>
+  <div class="hero" id="top">
+    <h1>Copy the idea, not just the words.</h1>
+    <p>Prompts and ideas I come up with, ready to paste into any AI and make your own.</p>
+    <article class="note" aria-labelledby="ft">
+      <small>Featured</small>
+      <h2 id="ft">Concept transplant</h2>
+      <p class="ptext" id="fp"></p>
+      <button class="copy" data-id="transplant" type="button"></button>
+    </article>
+  </div>
+</header>
+
+<main>
+  <section id="prompts">
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h2>The library</h2>
+          <p>Underlined words are blanks. Copy a prompt, then swap them for your own topic.</p>
+        </div>
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search" aria-label="Search prompts">
+        </label>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <div class="grid" id="grid"></div>
+      <p class="sample">Starter prompts to show the layout. Swap in your own anytime.</p>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="wrap">
+      <h2>Anyone can copy a prompt. Picking the good ones doesn't paste.</h2>
+      <div>
+        <p>A good prompt is a whole way of thinking packed into a few lines. Copy it, paste it, and you borrow the thinking.</p>
+        <p>This is where I keep the ones that work. Each one is tested, trimmed, and written so you can bend it to your own problem.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><span>Prompt Factory</span><a href="#top">Back to top</a></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const P=[
+ {id:'transplant',cat:'Creative',t:'Concept transplant',p:'Take the core idea behind [thing A] and apply it to [thing B]. Keep the idea, change everything else. Give me three versions, from obvious to surprising.'},
+ {id:'steelman',cat:'Thinking',t:'Steelman me',p:'Here is my opinion: [your opinion]. Make the strongest possible case against it. Then tell me which of your points I would find hardest to answer.'},
+ {id:'premortem',cat:'Thinking',t:'Pre-mortem',p:'Imagine it is one year from now and [your plan] has failed. Write the most likely story of why. Then list three early warning signs I should watch for.'},
+ {id:'debate',cat:'Learning',t:'Read it as a debate',p:'I am reading [paper or article]. Split into two voices: one defends the main claim, one attacks the method. Run three rounds, then sum up what a careful reader should believe.'},
+ {id:'ladder',cat:'Learning',t:'Explanation ladder',p:'Explain [topic] four times: to a ten-year-old, to a smart friend, to a university student, and to an expert. Keep each version under 100 words.'},
+ {id:'ten',cat:'Creative',t:'Safe to strange',p:'Give me ten ideas for [project], ranked from safest to strangest. For the three strangest, say what would have to be true for them to work.'},
+ {id:'voice',cat:'Writing',t:'Write like me',p:'Here are three things I wrote: [your samples]. Describe my style in five short rules. Then rewrite this draft following those rules: [your draft].'},
+ {id:'cut',cat:'Writing',t:'Cut it in half',p:'Here is my text: [your text]. Cut it to half the length without losing any idea. Show me what you removed and why.'},
+ {id:'askfirst',cat:'Work',t:'Ask me first',p:'Before you answer, ask me up to five questions that would most change your answer about [your task]. Wait for my replies, then answer.'},
+ {id:'plan',cat:'Work',t:'Notes to plan',p:'Here are my messy notes: [your notes]. Turn them into a plan with clear next steps, who does what, and what can wait until next week.'}
+];
+const cats=['All',...new Set(P.map(x=>x.cat))];
+let cat='All',q='';
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=s=>esc(s).replace(/\[([^\]]+)\]/g,'<span class="blank">$1</span>');
+const ico='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+const btn=b=>{b.innerHTML=ico+'<span>Copy prompt</span>'};
+const chips=document.getElementById('chips'),grid=document.getElementById('grid'),toast=document.getElementById('toast');
+
+document.getElementById('fp').innerHTML=fmt(P[0].p);
+btn(document.querySelector('.note .copy'));
+
+function drawChips(){
+  chips.innerHTML=cats.map(c=>`<button type="button" data-c="${c}" aria-pressed="${c===cat}">${c}<b>${c==='All'?P.length:P.filter(x=>x.cat===c).length}</b></button>`).join('');
+}
+function draw(){
+  const s=q.toLowerCase();
+  const list=P.filter(x=>(cat==='All'||x.cat===cat)&&(!s||(x.t+' '+x.p+' '+x.cat).toLowerCase().includes(s)));
+  grid.innerHTML=list.length?list.map(x=>`<article class="slip"><span class="cat">${x.cat}</span><h3>${esc(x.t)}</h3><p class="ptext">${fmt(x.p)}</p><button class="copy" type="button" data-id="${x.id}"></button></article>`).join(''):'<p class="empty">No prompts match that. Try another word or pick All.</p>';
+  grid.querySelectorAll('.copy').forEach(btn);
+}
+let tt;
+function say(m){toast.textContent=m;toast.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('show'),1800)}
+async function copy(b){
+  const x=P.find(p=>p.id===b.dataset.id);if(!x)return;
+  try{await navigator.clipboard.writeText(x.p);}
+  catch(e){
+    const ta=document.createElement('textarea');ta.value=x.p;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(_){}
+    ta.remove();
+    if(!ok){const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);say('Text selected. Press copy on your keyboard.');return}
+  }
+  b.classList.add('ok');b.querySelector('span').textContent='Copied';say('Copied: '+x.t);
+  setTimeout(()=>{b.classList.remove('ok');b.querySelector('span').textContent='Copy prompt'},1600);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.copy');if(b)copy(b);
+  const c=e.target.closest('#chips button');if(c){cat=c.dataset.c;drawChips();draw()}
+});
+document.getElementById('q').addEventListener('input',e=>{q=e.target.value;draw()});
+drawChips();draw();
+}
+</script>
+</body>
+</html>
